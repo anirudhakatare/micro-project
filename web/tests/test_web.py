@@ -40,3 +40,10 @@ def test_nothing_selected():
     r = client().post("/api/generate", json={
         "upper": False, "lower": False, "digits": False, "symbols": False})
     assert r.status_code == 400
+
+
+def test_page_has_auth_and_vault_ui():
+    html = client().get("/").data
+    for marker in (b'id="view-login"', b'id="view-signup"', b'id="view-app"',
+                   b'id="sv-account"', b'id="sv-user"', b'id="save"', b'id="list"'):
+        assert marker in html

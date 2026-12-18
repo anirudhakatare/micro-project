@@ -82,6 +82,14 @@ Deploy for free on Vercel:
 3. Set **Root Directory** to `web`, leave everything else as default, and click **Deploy**.
 4. You get a public link like `https://your-project.vercel.app` (add your own domain later under Settings > Domains).
 
+### Web accounts and saved passwords
+The web version has a sign-up page, a login page and a password vault:
+- Create an account with a username and a master password.
+- Generate a password, enter the account name (Gmail, Instagram, ...) and the username/email, then **Save**.
+- Saved entries (account, username, password) are encrypted in the browser (AES-256-GCM, key derived from the master password with PBKDF2, 600,000 iterations) and stored only in that browser's local storage. Nothing is sent to the server.
+- Show, copy or delete entries, and download a plain-text `.json` backup.
+- Limits: data stays in one browser on one device, clearing site data erases it, and there is no master-password recovery. Needs HTTPS or localhost.
+
 `web/core.py` is a copy of `src/passgen/core.py`. If you change the logic, copy it over again.
 
 ## License
