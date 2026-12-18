@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "passgen-gui"
+version = "1.0.0"
+description = "Secure password generator with a Tkinter GUI and a CLI"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Environment :: X11 Applications",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pyinstaller>=6", "build>=1"]
+
+[project.scripts]
+passgen-cli = "passgen.cli:main"
+
+[project.gui-scripts]
+passgen = "passgen.gui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
