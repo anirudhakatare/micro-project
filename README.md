@@ -82,6 +82,19 @@ Deploy for free on Vercel:
 3. Set **Root Directory** to `web`, leave everything else as default, and click **Deploy**.
 4. You get a public link like `https://your-project.vercel.app` (add your own domain later under Settings > Domains).
 
+### Web interface
+The web page uses the "PassGen Soft Light & Dark" design (Tailwind via CDN, Inter / JetBrains Mono fonts):
+- Light and dark theme (follows the system, toggle in the header, choice is remembered)
+- Three modes: **Random** password, memorable **Passphrase**, and **PIN**
+- Quick presets (High Security, Memorable, PIN, Dev Token, Wi-Fi Key)
+- Live strength meter with entropy, pool size and estimated crack time
+- Colour-coded characters, show/hide, one-click copy
+- Bulk generator (1-20 passwords) with Copy All and `.txt` export
+- Session history that lives in memory only and is wiped on log out
+
+All generation happens in the browser with `crypto.getRandomValues()`. The Flask `/api/generate`
+endpoint still exists (and is tested) but the page no longer needs it.
+
 ### Web accounts and saved passwords
 The web version has a sign-up page, a login page and a password vault:
 - Create an account with a username and a master password.

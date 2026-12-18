@@ -1,201 +1,1469 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Password Generator</title>
-<meta name="description" content="Generate strong, random passwords instantly. Free. Accounts and saved passwords stay on your device.">
-<style>
-  :root {
-    --bg: #f4f6fb; --card: #ffffff; --text: #1b2333; --muted: #6b7488;
-    --border: #dde2ee; --accent: #4f46e5; --accent-text: #ffffff; --out: #eef1fa;
-  }
-  @media (prefers-color-scheme: dark) {
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PassGen — Password Generator</title>
+  <meta name="description" content="Generate strong, random passwords, passphrases and PINs instantly. Free. Accounts and saved passwords stay on your device." />
+  <script>
+    // Apply the saved/system theme before first paint to avoid a flash
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('passgen_theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      if (t === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
     :root {
-      --bg: #0f1420; --card: #181f31; --text: #e8ecf6; --muted: #8e98b0;
-      --border: #2a3350; --accent: #7c75ff; --accent-text: #0f1420; --out: #11172a;
+      --bg-linen: #FAF9F6;
+      --bg-wash-a: rgba(74, 111, 165, 0.05);
+      --bg-wash-b: rgba(78, 130, 104, 0.05);
+      --bg-wash-c: rgba(194, 139, 78, 0.05);
+      --surface-card: #FFFFFF;
+      --surface-sub: #FAF9F6;
+      --surface-muted: #F4F2EE;
+      --border-warm: #E6E2DC;
+      --border-strong: #DDD8D0;
+      --text-primary: #2F3338;
+      --text-secondary: #6B7280;
+      --accent-blue: #4A6FA5;
+      --accent-blue-hover: #3B5E8C;
+      --accent-blue-soft: #EEF3F9;
+      --accent-blue-border: #D4DFEE;
+      --accent-sage: #4E8268;
+      --accent-sage-hover: #3F755D;
+      --accent-sage-soft: #EDF5F0;
+      --accent-sage-border: #D4E6DC;
+      --accent-terracotta: #B56B63;
+      --accent-terracotta-text: #9A564F;
+      --accent-terracotta-soft: #F9EFEF;
+      --accent-terracotta-border: #ECDAD8;
+      --accent-ochre: #C28B4E;
+      --accent-ochre-text: #A66E33;
+      --accent-ochre-soft: #FBF4EB;
+      --accent-ochre-border: #EFE0CC;
+      --accent-lavender: #7B6F99;
+      --accent-lavender-text: #645980;
+      --accent-lavender-soft: #F2F0F7;
+      --accent-lavender-border: #E0DCEB;
+      --shadow-card: 0 2px 10px rgba(47, 51, 56, 0.04), 0 1px 2px rgba(47, 51, 56, 0.02);
+      --slider-track: #E6E2DC;
+      --slider-thumb-border: #FFFFFF;
+      --scrollbar-thumb: #D6D1C9;
+      --scrollbar-hover: #BEB8AE;
+      --toast-bg: #2F3338;
+      --toast-text: #FFFFFF;
+      --toast-check: #8BBAA1;
     }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
-    background: var(--bg); color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  .card {
-    width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; padding: 28px; box-shadow: 0 8px 30px rgba(0,0,0,.08);
-  }
-  h1 { margin: 0 0 4px; font-size: 1.5rem; }
-  .sub { margin: 0 0 20px; color: var(--muted); font-size: .9rem; }
-  .output {
-    background: var(--out); border: 1px solid var(--border); border-radius: 10px;
-    padding: 14px; font-family: ui-monospace, Consolas, monospace; font-size: 1.1rem;
-    word-break: break-all; text-align: center; min-height: 52px; cursor: pointer;
-  }
-  .bar { height: 8px; border-radius: 99px; background: var(--border); margin: 14px 0 6px; overflow: hidden; }
-  .bar > div { height: 100%; width: 0; transition: width .25s, background .25s; }
-  .strength { font-size: .85rem; color: var(--muted); display: flex; justify-content: space-between; }
-  .row { margin: 20px 0 8px; display: flex; justify-content: space-between; font-weight: 600; }
-  input[type=range] { width: 100%; accent-color: var(--accent); }
-  .opts { display: grid; gap: 10px; margin-top: 14px; }
-  label.opt { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
-  .btns { display: flex; gap: 10px; margin-top: 22px; }
-  button {
-    flex: 1; padding: 12px; border: 0; border-radius: 10px; font-size: 1rem; font-weight: 600;
-    cursor: pointer; background: var(--accent); color: var(--accent-text);
-  }
-  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .msg { min-height: 1.2em; margin-top: 12px; text-align: center; font-size: .85rem; color: var(--muted); }
-  .msg.err { color: #e5484d; }
 
-  .card.wide { max-width: 540px; }
-  .hidden { display: none !important; }
-  .field { display: grid; gap: 6px; margin-top: 14px; }
-  .field > span { font-size: .85rem; font-weight: 600; }
-  input[type=text], input[type=password] {
-    width: 100%; padding: 11px 12px; border-radius: 10px; font-size: 1rem;
-    border: 1px solid var(--border); background: var(--out); color: var(--text);
-  }
-  .hint { font-size: .8rem; color: var(--muted); margin: 0; }
-  .link { background: none; border: 0; padding: 0; flex: none; color: var(--accent); font-size: inherit; font-weight: 600; cursor: pointer; }
-  .switch { margin-top: 18px; text-align: center; font-size: .9rem; color: var(--muted); }
-  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; }
-  .topbar .who { font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .topbar button { flex: none; padding: 8px 14px; font-size: .85rem; }
-  hr { border: 0; border-top: 1px solid var(--border); margin: 26px 0 4px; }
-  h2 { margin: 18px 0 2px; font-size: 1.1rem; }
-  .item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 10px; background: var(--out); }
-  .item .name { font-weight: 700; }
-  .item .user { color: var(--muted); font-size: .85rem; word-break: break-all; }
-  .item .pw { font-family: ui-monospace, Consolas, monospace; margin: 8px 0; word-break: break-all; }
-  .item .acts { display: flex; gap: 8px; }
-  .item .acts button { padding: 7px 10px; font-size: .8rem; }
-  button.danger { color: #e5484d; border-color: #e5484d; }
-  .empty { text-align: center; color: var(--muted); font-size: .9rem; padding: 18px 0 4px; }
+    html.dark {
+      --bg-linen: #141619;
+      --bg-wash-a: rgba(122, 158, 201, 0.06);
+      --bg-wash-b: rgba(116, 168, 142, 0.05);
+      --bg-wash-c: rgba(212, 166, 106, 0.04);
+      --surface-card: #1C1F24;
+      --surface-sub: #171A1E;
+      --surface-muted: #22262C;
+      --border-warm: #2C313A;
+      --border-strong: #363C47;
+      --text-primary: #E6E8EC;
+      --text-secondary: #9AA1AC;
+      --accent-blue: #7A9EC9;
+      --accent-blue-hover: #678CB8;
+      --accent-blue-soft: rgba(122, 158, 201, 0.14);
+      --accent-blue-border: rgba(122, 158, 201, 0.28);
+      --accent-sage: #74A88E;
+      --accent-sage-hover: #60947A;
+      --accent-sage-soft: rgba(116, 168, 142, 0.14);
+      --accent-sage-border: rgba(116, 168, 142, 0.28);
+      --accent-terracotta: #CE8B84;
+      --accent-terracotta-text: #D79891;
+      --accent-terracotta-soft: rgba(206, 139, 132, 0.14);
+      --accent-terracotta-border: rgba(206, 139, 132, 0.28);
+      --accent-ochre: #D4A66A;
+      --accent-ochre-text: #DFB782;
+      --accent-ochre-soft: rgba(212, 166, 106, 0.14);
+      --accent-ochre-border: rgba(212, 166, 106, 0.28);
+      --accent-lavender: #9E92BD;
+      --accent-lavender-text: #ADA2C9;
+      --accent-lavender-soft: rgba(158, 146, 189, 0.14);
+      --accent-lavender-border: rgba(158, 146, 189, 0.28);
+      --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.22), 0 1px 3px rgba(0, 0, 0, 0.18);
+      --slider-track: #2C313A;
+      --slider-thumb-border: #1C1F24;
+      --scrollbar-thumb: #363C47;
+      --scrollbar-hover: #495160;
+      --toast-bg: #252A31;
+      --toast-text: #E6E8EC;
+      --toast-check: #74A88E;
+    }
+
+    body {
+      background-color: var(--bg-linen);
+      background-image:
+        radial-gradient(circle at 12% 8%, var(--bg-wash-a), transparent 42%),
+        radial-gradient(circle at 88% 18%, var(--bg-wash-b), transparent 40%),
+        radial-gradient(circle at 52% 96%, var(--bg-wash-c), transparent 45%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    .surface-card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-warm);
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .surface-sub {
+      background-color: var(--surface-sub);
+      border: 1px solid var(--border-warm);
+    }
+
+    .btn-primary-soft {
+      background-color: var(--accent-blue);
+      color: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+    html.dark .btn-primary-soft {
+      color: #141619;
+      font-weight: 600;
+    }
+    .btn-primary-soft:hover {
+      background-color: var(--accent-blue-hover);
+    }
+    .btn-primary-soft:active {
+      transform: scale(0.98);
+    }
+
+    .hero-output-box {
+      background-color: var(--surface-sub);
+      border: 1px solid var(--border-strong);
+    }
+
+    /* Crisp, flat Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--slider-track);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      margin-top: -6px;
+      border-radius: 9999px;
+      background: var(--accent-blue);
+      border: 2.5px solid var(--slider-thumb-border);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--slider-track);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--accent-blue);
+      border: 2.5px solid var(--slider-thumb-border);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+    }
+
+    .slider-sage::-webkit-slider-thumb {
+      background: var(--accent-sage);
+    }
+    .slider-sage::-moz-range-thumb {
+      background: var(--accent-sage);
+    }
+
+    .slider-roseclay::-webkit-slider-thumb {
+      background: var(--accent-terracotta);
+    }
+    .slider-roseclay::-moz-range-thumb {
+      background: var(--accent-terracotta);
+    }
+
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once {
+      animation: spinOnce 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-in {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--scrollbar-hover);
+    }
+  
+    /* ---- additions for the Flask app (auth + vault) ---- */
+    .input-soft {
+      width: 100%; padding: 0.7rem 0.85rem; border-radius: 0.75rem; font-size: 0.9rem;
+      background-color: var(--surface-sub); border: 1px solid var(--border-strong);
+      color: var(--text-primary); transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .input-soft:focus { outline: none; border-color: var(--accent-blue); box-shadow: 0 0 0 3px var(--accent-blue-soft); }
+    .input-soft::placeholder { color: var(--text-secondary); opacity: .7; }
+    .btn-soft {
+      background-color: var(--surface-card); border: 1px solid var(--border-warm);
+      color: var(--text-primary); transition: opacity .15s ease, transform .12s ease;
+    }
+    .btn-soft:hover { opacity: .85; }
+    .btn-soft:active { transform: scale(0.98); }
+    .btn-danger-soft {
+      color: var(--accent-terracotta-text); background-color: var(--accent-terracotta-soft);
+      border: 1px solid var(--accent-terracotta-border);
+    }
+    .link-btn { background: none; border: 0; padding: 0; color: var(--accent-blue); font-weight: 600; cursor: pointer; }
+    .link-btn:hover { text-decoration: underline; }
+    .msg-err { color: var(--accent-terracotta-text); }
+    .msg-ok { color: var(--accent-sage); }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    button:focus-visible, a:focus-visible, .link-btn:focus-visible {
+      outline: 2px solid var(--accent-blue); outline-offset: 2px;
+    }
+    input.peer:focus-visible + div { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
 </style>
 </head>
-<body>
-<main class="card" id="view-login">
-  <h1>Welcome back</h1>
-  <p class="sub">Log in to open your saved passwords.</p>
-  <label class="field"><span>Username</span><input id="li-user" type="text" autocomplete="username" autocapitalize="none"></label>
-  <label class="field"><span>Master password</span><input id="li-pass" type="password" autocomplete="current-password"></label>
-  <div class="btns"><button id="li-btn">Log in</button></div>
-  <div id="li-msg" class="msg err" role="alert"></div>
-  <p class="switch">No account yet? <button class="link" data-go="#/signup">Create one</button></p>
-</main>
+<body class="font-sans antialiased">
+  <!-- Main Responsive Container -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
 
-<main class="card hidden" id="view-signup">
-  <h1>Create account</h1>
-  <p class="sub">Your account and saved passwords stay on this device, encrypted with your master password.</p>
-  <label class="field"><span>Username</span><input id="su-user" type="text" autocomplete="username" autocapitalize="none" maxlength="40"></label>
-  <label class="field"><span>Master password</span><input id="su-pass" type="password" autocomplete="new-password">
-    <p class="hint" id="su-hint">At least 8 characters.</p></label>
-  <label class="field"><span>Confirm master password</span><input id="su-pass2" type="password" autocomplete="new-password"></label>
-  <p class="hint" style="margin-top:12px"><strong>There is no password recovery.</strong> If you forget the master password, the saved data cannot be opened.</p>
-  <div class="btns"><button id="su-btn">Create account</button></div>
-  <div id="su-msg" class="msg err" role="alert"></div>
-  <p class="switch">Already have an account? <button class="link" data-go="#/login">Log in</button></p>
-</main>
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-7">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl flex items-center justify-center shadow-sm shrink-0" style="background-color: var(--accent-blue);">
+          <svg class="w-5 h-5 text-white dark:text-[#141619]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-2xl font-bold tracking-tight" style="color: var(--text-primary);">PassGen</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider" style="background-color: var(--accent-blue-soft); color: var(--accent-blue); border: 1px solid var(--accent-blue-border);">
+              Studio
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm" style="color: var(--text-secondary);">
+            Calm, simple &amp; cryptographically strong passwords
+          </p>
+        </div>
+      </div>
 
-<main class="card wide hidden" id="view-app">
-  <div class="topbar">
-    <span class="who">Signed in as <strong id="who"></strong></span>
-    <button id="logout" class="secondary">Log out</button>
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium" style="background-color: var(--accent-sage-soft); color: var(--accent-sage); border: 1px solid var(--accent-sage-border);">
+          <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-sage);"></span>
+          100% Client-Side
+        </span>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle Light or Dark Theme" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium surface-card hover:opacity-90 transition">
+          <!-- Sun icon (shown in dark mode to switch to light) -->
+          <svg id="sunIcon" class="w-4 h-4 hidden" style="color: var(--accent-ochre);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon icon (shown in light mode to switch to dark) -->
+          <svg id="moonIcon" class="w-4 h-4" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <span id="themeToggleLabel">Dark</span>
+        </button>
+      </div>
+    </header>
+
+
+    <!-- Log in -->
+    <main class="surface-card rounded-2xl p-6 sm:p-8 max-w-md mx-auto" id="view-login">
+      <h2 class="text-xl font-semibold tracking-tight" style="color: var(--text-primary);">Welcome back</h2>
+      <p class="text-sm mt-1 mb-5" style="color: var(--text-secondary);">Log in to open your saved passwords.</p>
+      <div class="space-y-4">
+        <label class="block"><span class="text-xs font-medium" style="color: var(--text-secondary);">Username</span>
+          <input id="li-user" type="text" autocomplete="username" autocapitalize="none" class="input-soft mt-1" /></label>
+        <label class="block"><span class="text-xs font-medium" style="color: var(--text-secondary);">Master password</span>
+          <input id="li-pass" type="password" autocomplete="current-password" class="input-soft mt-1" /></label>
+        <button id="li-btn" type="button" class="btn-primary-soft w-full px-4 py-2.5 rounded-xl text-sm font-medium">Log in</button>
+        <div id="li-msg" class="text-xs min-h-[1.1em] msg-err" role="alert"></div>
+      </div>
+      <p class="text-sm text-center mt-5" style="color: var(--text-secondary);">No account yet? <button type="button" class="link-btn" data-go="#/signup">Create one</button></p>
+    </main>
+
+    <!-- Sign up -->
+    <main class="surface-card rounded-2xl p-6 sm:p-8 max-w-md mx-auto hidden" id="view-signup">
+      <h2 class="text-xl font-semibold tracking-tight" style="color: var(--text-primary);">Create account</h2>
+      <p class="text-sm mt-1 mb-5" style="color: var(--text-secondary);">Your account and saved passwords stay on this device, encrypted with your master password.</p>
+      <div class="space-y-4">
+        <label class="block"><span class="text-xs font-medium" style="color: var(--text-secondary);">Username</span>
+          <input id="su-user" type="text" autocomplete="username" autocapitalize="none" maxlength="40" class="input-soft mt-1" /></label>
+        <label class="block"><span class="text-xs font-medium" style="color: var(--text-secondary);">Master password</span>
+          <input id="su-pass" type="password" autocomplete="new-password" class="input-soft mt-1" />
+          <span id="su-hint" class="text-[11px] block mt-1" style="color: var(--text-secondary);">At least 8 characters.</span></label>
+        <label class="block"><span class="text-xs font-medium" style="color: var(--text-secondary);">Confirm master password</span>
+          <input id="su-pass2" type="password" autocomplete="new-password" class="input-soft mt-1" /></label>
+        <div class="rounded-xl px-3.5 py-2.5 text-xs" style="background-color: var(--accent-ochre-soft); border: 1px solid var(--accent-ochre-border); color: var(--accent-ochre-text);">
+          <strong>There is no password recovery.</strong> If you forget the master password, the saved data cannot be opened.
+        </div>
+        <button id="su-btn" type="button" class="btn-primary-soft w-full px-4 py-2.5 rounded-xl text-sm font-medium">Create account</button>
+        <div id="su-msg" class="text-xs min-h-[1.1em] msg-err" role="alert"></div>
+      </div>
+      <p class="text-sm text-center mt-5" style="color: var(--text-secondary);">Already have an account? <button type="button" class="link-btn" data-go="#/login">Log in</button></p>
+    </main>
+
+
+    <!-- Generator (shown after login) -->
+    <div id="view-app" class="hidden">
+    <section class="flex items-center justify-between gap-3 flex-wrap mb-6">
+      <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium surface-card" style="color: var(--text-secondary);">
+        Signed in as <strong id="who" style="color: var(--text-primary);"></strong>
+      </span>
+      <div class="flex items-center gap-2.5">
+        <button id="toggleColorCodeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium surface-card transition">
+          <svg class="w-3.5 h-3.5" style="color: var(--accent-lavender);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+          </svg>
+          Syntax: <span id="colorCodeState" class="font-semibold" style="color: var(--accent-blue);">ON</span>
+        </button>
+        <button id="logout" type="button" class="btn-soft inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-medium">Log out</button>
+      </div>
+    </section>
+
+    <!-- Soft Muted Quick Presets Bar -->
+    <section class="mb-6">
+      <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <span class="text-xs font-medium mr-1 shrink-0" style="color: var(--text-secondary);">Presets:</span>
+        <button type="button" data-preset="high" class="preset-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition" style="background-color: var(--accent-blue-soft); color: var(--accent-blue); border: 1px solid var(--accent-blue-border);">
+          <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-blue);"></span>
+          High Security (24)
+        </button>
+        <button type="button" data-preset="memorable" class="preset-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition" style="background-color: var(--accent-sage-soft); color: var(--accent-sage); border: 1px solid var(--accent-sage-border);">
+          <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-sage);"></span>
+          Memorable (4 words)
+        </button>
+        <button type="button" data-preset="pin" class="preset-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition" style="background-color: var(--accent-terracotta-soft); color: var(--accent-terracotta-text); border: 1px solid var(--accent-terracotta-border);">
+          <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-terracotta);"></span>
+          PIN (6 digits)
+        </button>
+        <button type="button" data-preset="devtoken" class="preset-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition" style="background-color: var(--accent-lavender-soft); color: var(--accent-lavender-text); border: 1px solid var(--accent-lavender-border);">
+          <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-lavender);"></span>
+          Dev Token (40)
+        </button>
+        <button type="button" data-preset="wifi" class="preset-pill shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition" style="background-color: var(--accent-ochre-soft); color: var(--accent-ochre-text); border: 1px solid var(--accent-ochre-border);">
+          <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-ochre);"></span>
+          Wi-Fi Key (20)
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Responsive Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column: Hero Display + Mode Controls + Bulk Generator -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- 1. Password Display Hero Card -->
+        <section class="surface-card rounded-2xl p-5 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="activeModeBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background-color: var(--accent-blue-soft); color: var(--accent-blue); border: 1px solid var(--accent-blue-border);">
+                Random Password
+              </span>
+              <span id="lengthSummaryBadge" class="text-xs font-mono" style="color: var(--text-secondary);">16 chars</span>
+            </div>
+            <!-- Soft Syntax Legend -->
+            <div class="flex items-center gap-3 text-[11px] font-medium flex-wrap" style="color: var(--text-secondary);">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background-color: var(--accent-blue);"></span>A–Z</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background-color: var(--text-primary);"></span>a–z</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background-color: var(--accent-ochre);"></span>0–9</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background-color: var(--accent-lavender);"></span>!@#</span>
+            </div>
+          </div>
+
+          <!-- Clean Output Box -->
+          <div class="hero-output-box rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div id="passwordDisplay" class="font-mono text-xl sm:text-2xl font-semibold tracking-wide break-all select-all leading-relaxed flex-1 min-h-[2.5rem] flex items-center">
+              <!-- Populated by JS -->
+            </div>
+            <div class="flex items-center gap-2 shrink-0 justify-end">
+              <button id="toggleVisibilityBtn" type="button" title="Show / Hide Password" aria-label="Show or Hide Password" class="p-2.5 rounded-xl surface-card hover:opacity-90 active:scale-95 transition" style="color: var(--text-secondary);">
+                <svg id="eyeOpenIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <svg id="eyeClosedIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                </svg>
+              </button>
+              <button id="regenerateBtn" type="button" title="Generate New" aria-label="Generate New Password" class="p-2.5 rounded-xl surface-card hover:opacity-90 active:scale-95 transition" style="color: var(--accent-blue);">
+                <svg id="regenerateIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+              <button id="copyBtn" type="button" class="btn-primary-soft inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm">
+                <svg id="copyBtnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span id="copyBtnText">Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Muted Strength Meter & Summary Cards -->
+          <div class="space-y-4">
+            <div class="w-full h-2.5 rounded-full overflow-hidden" style="background-color: var(--surface-muted);">
+              <div id="strengthBarFill" class="h-full rounded-full transition-all duration-500 ease-out" style="width: 75%; background-color: var(--accent-sage);"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div id="strengthPill" class="rounded-xl px-4 py-2.5 flex items-center justify-between sm:block transition-colors" style="background-color: var(--accent-sage-soft); border: 1px solid var(--accent-sage-border);">
+                <p class="text-[11px] font-medium" style="color: var(--text-secondary);">Strength</p>
+                <p id="strengthLabel" class="text-sm font-semibold mt-0.5" style="color: var(--accent-sage);">Strong</p>
+              </div>
+              <div class="rounded-xl surface-sub px-4 py-2.5 flex items-center justify-between sm:block">
+                <p class="text-[11px] font-medium" style="color: var(--text-secondary);">Entropy</p>
+                <p id="entropyReadout" class="text-sm font-mono font-semibold mt-0.5" style="color: var(--text-primary);">104.9 bits</p>
+              </div>
+              <div class="rounded-xl surface-sub px-4 py-2.5 flex items-center justify-between sm:block">
+                <p class="text-[11px] font-medium" style="color: var(--text-secondary);">Est. Crack Time</p>
+                <p id="crackTimeReadout" class="text-sm font-semibold mt-0.5" style="color: var(--text-primary);">Centuries</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Generator Mode Tabs & Soft Controls -->
+        <section class="surface-card rounded-2xl p-5 sm:p-7">
+          <!-- Mode Tabs -->
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl mb-6" style="background-color: var(--surface-muted); border: 1px solid var(--border-warm);" role="tablist">
+            <button type="button" data-mode="random" class="mode-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+              Random
+            </button>
+            <button type="button" data-mode="passphrase" class="mode-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+              Passphrase
+            </button>
+            <button type="button" data-mode="pin" class="mode-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
+              PIN
+            </button>
+          </div>
+
+          <!-- Panel: Random Password -->
+          <div id="panel-random" class="space-y-6">
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <label for="lengthSlider" class="text-sm font-medium" style="color: var(--text-primary);">Password Length</label>
+                <span id="lengthValue" class="px-3 py-0.5 rounded-lg font-mono text-sm font-semibold" style="background-color: var(--accent-blue-soft); color: var(--accent-blue); border: 1px solid var(--accent-blue-border);">16</span>
+              </div>
+              <input id="lengthSlider" type="range" min="{{ min_length }}" max="{{ max_length }}" value="16" class="w-full" />
+              <div id="lengthTicks" class="flex justify-between text-[11px] font-mono mt-1.5" style="color: var(--text-secondary);"></div>
+            </div>
+
+            <!-- Flat, Soft Character Option Toggles -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex items-center justify-between p-3.5 rounded-xl surface-sub cursor-pointer transition">
+                <div>
+                  <span class="text-sm font-medium block" style="color: var(--text-primary);">Uppercase Letters</span>
+                  <span class="text-xs font-mono font-medium" style="color: var(--accent-blue);">A – Z</span>
+                </div>
+                <input id="optUpper" type="checkbox" checked class="sr-only peer" />
+                <div class="w-10 h-5 rounded-full relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-all peer-checked:after:translate-x-5" style="background-color: var(--border-strong);"></div>
+              </label>
+
+              <label class="flex items-center justify-between p-3.5 rounded-xl surface-sub cursor-pointer transition">
+                <div>
+                  <span class="text-sm font-medium block" style="color: var(--text-primary);">Lowercase Letters</span>
+                  <span class="text-xs font-mono font-medium" style="color: var(--text-secondary);">a – z</span>
+                </div>
+                <input id="optLower" type="checkbox" checked class="sr-only peer" />
+                <div class="w-10 h-5 rounded-full relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-all peer-checked:after:translate-x-5" style="background-color: var(--border-strong);"></div>
+              </label>
+
+              <label class="flex items-center justify-between p-3.5 rounded-xl surface-sub cursor-pointer transition">
+                <div>
+                  <span class="text-sm font-medium block" style="color: var(--text-primary);">Numbers</span>
+                  <span class="text-xs font-mono font-medium" style="color: var(--accent-ochre-text);">0 – 9</span>
+                </div>
+                <input id="optNumbers" type="checkbox" checked class="sr-only peer" />
+                <div class="w-10 h-5 rounded-full relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-all peer-checked:after:translate-x-5" style="background-color: var(--border-strong);"></div>
+              </label>
+
+              <label class="flex items-center justify-between p-3.5 rounded-xl surface-sub cursor-pointer transition">
+                <div>
+                  <span class="text-sm font-medium block" style="color: var(--text-primary);">Symbols</span>
+                  <span class="text-xs font-mono font-medium" style="color: var(--accent-lavender-text);">!@#$%^&amp;*</span>
+                </div>
+                <input id="optSymbols" type="checkbox" checked class="sr-only peer" />
+                <div class="w-10 h-5 rounded-full relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-all peer-checked:after:translate-x-5" style="background-color: var(--border-strong);"></div>
+              </label>
+
+              <label class="sm:col-span-2 flex items-center justify-between p-3.5 rounded-xl surface-sub cursor-pointer transition">
+                <div>
+                  <span class="text-sm font-medium block" style="color: var(--text-primary);">Exclude Ambiguous Characters</span>
+                  <span class="text-xs font-mono" style="color: var(--text-secondary);">Skips lookalikes like i, l, 1, I, o, 0, O</span>
+                </div>
+                <input id="optExcludeAmbiguous" type="checkbox" class="sr-only peer" />
+                <div class="w-10 h-5 rounded-full relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-all peer-checked:after:translate-x-5" style="background-color: var(--border-strong);"></div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Panel: Memorable Passphrase -->
+          <div id="panel-passphrase" class="space-y-6 hidden">
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <label for="wordCountSlider" class="text-sm font-medium" style="color: var(--text-primary);">Word Count</label>
+                <span id="wordCountValue" class="px-3 py-0.5 rounded-lg font-mono text-sm font-semibold" style="background-color: var(--accent-sage-soft); color: var(--accent-sage); border: 1px solid var(--accent-sage-border);">4</span>
+              </div>
+              <input id="wordCountSlider" type="range" min="3" max="10" value="4" class="w-full slider-sage" />
+              <div class="flex justify-between text-[11px] font-mono mt-1.5" style="color: var(--text-secondary);">
+                <span>3</span>
+                <span>5</span>
+                <span>7</span>
+                <span>10</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-sm font-medium block mb-2.5" style="color: var(--text-primary);">Word Separator</label>
+              <div class="grid grid-cols-5 gap-2">
+                <button type="button" data-sep="-" class="sep-btn py-2 rounded-lg font-mono text-sm font-semibold transition">-</button>
+                <button type="button" data-sep="." class="sep-btn py-2 rounded-lg font-mono text-sm font-medium transition">.</button>
+                <button type="button" data-sep="_" class="sep-btn py-2 rounded-lg font-mono text-sm font-medium transition">_</button>
+                <button type="button" data-sep=" " class="sep-btn py-2 rounded-lg text-xs font-medium transition">Space</button>
+                <button type="button" data-sep="random" class="sep-btn py-2 rounded-lg text-xs font-medium transition">Random</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex items-center justify-between p-3.5 rounded-xl surface-sub cursor-pointer transition">
+                <div>
+                  <span class="text-sm font-medium block" style="color: var(--text-primary);">Capitalize Words</span>
+                  <span class="text-xs" style="color: var(--text-secondary);">Title case each word</span>
+                </div>
+                <input id="optCapitalize" type="checkbox" checked class="sr-only peer" />
+                <div class="w-10 h-5 rounded-full relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-all peer-checked:after:translate-x-5" style="background-color: var(--border-strong);"></div>
+              </label>
+
+              <label class="flex items-center justify-between p-3.5 rounded-xl surface-sub cursor-pointer transition">
+                <div>
+                  <span class="text-sm font-medium block" style="color: var(--text-primary);">Include Number</span>
+                  <span class="text-xs" style="color: var(--text-secondary);">Append a random number</span>
+                </div>
+                <input id="optIncludeNumber" type="checkbox" checked class="sr-only peer" />
+                <div class="w-10 h-5 rounded-full relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-all peer-checked:after:translate-x-5" style="background-color: var(--border-strong);"></div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Panel: PIN Code -->
+          <div id="panel-pin" class="space-y-6 hidden">
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <label for="pinLengthSlider" class="text-sm font-medium" style="color: var(--text-primary);">PIN Length</label>
+                <span id="pinLengthValue" class="px-3 py-0.5 rounded-lg font-mono text-sm font-semibold" style="background-color: var(--accent-terracotta-soft); color: var(--accent-terracotta-text); border: 1px solid var(--accent-terracotta-border);">6</span>
+              </div>
+              <input id="pinLengthSlider" type="range" min="4" max="12" value="6" class="w-full slider-roseclay" />
+              <div class="flex justify-between text-[11px] font-mono mt-1.5" style="color: var(--text-secondary);">
+                <span>4</span>
+                <span>6</span>
+                <span>8</span>
+                <span>10</span>
+                <span>12</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-3.5 rounded-xl surface-sub">
+              <div>
+                <span class="text-sm font-medium block" style="color: var(--text-primary);">Prevent Repeated Digits</span>
+                <span class="text-xs" style="color: var(--text-secondary);">Keep every digit unique (max 10 digits)</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="optPinNoRepeat" type="checkbox" class="sr-only peer" />
+                <div class="w-10 h-5 rounded-full relative transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-all peer-checked:after:translate-x-5" style="background-color: var(--border-strong);"></div>
+              </label>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-medium" style="color: var(--text-secondary);">Quick PIN:</span>
+              <button type="button" data-pin-len="4" class="pin-preset px-3.5 py-1.5 rounded-lg text-xs font-mono font-medium transition" style="background-color: var(--accent-terracotta-soft); color: var(--accent-terracotta-text); border: 1px solid var(--accent-terracotta-border);">4 Digits</button>
+              <button type="button" data-pin-len="6" class="pin-preset px-3.5 py-1.5 rounded-lg text-xs font-mono font-medium transition" style="background-color: var(--accent-ochre-soft); color: var(--accent-ochre-text); border: 1px solid var(--accent-ochre-border);">6 Digits</button>
+              <button type="button" data-pin-len="8" class="pin-preset px-3.5 py-1.5 rounded-lg text-xs font-mono font-medium transition" style="background-color: var(--accent-lavender-soft); color: var(--accent-lavender-text); border: 1px solid var(--accent-lavender-border);">8 Digits</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Bulk Batch Generator -->
+        <section class="surface-card rounded-2xl p-5 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+            <div>
+              <h2 class="text-base font-semibold" style="color: var(--text-primary);">Bulk Batch Generator</h2>
+              <p class="text-xs" style="color: var(--text-secondary);">Create 1–20 passwords at once using your current mode</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center gap-2 surface-sub rounded-lg px-3 py-1.5">
+                <label for="bulkCountInput" class="text-xs font-medium" style="color: var(--text-secondary);">Count</label>
+                <input id="bulkCountInput" type="number" min="1" max="20" value="5" class="w-11 bg-transparent font-mono text-sm font-semibold text-center focus:outline-none" style="color: var(--text-primary);" />
+              </div>
+              <button id="generateBulkBtn" type="button" class="btn-primary-soft px-4 py-2 rounded-lg text-xs font-medium">
+                Generate Batch
+              </button>
+              <button id="copyAllBulkBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium transition hidden" style="background-color: var(--accent-blue-soft); color: var(--accent-blue); border: 1px solid var(--accent-blue-border);">
+                Copy All
+              </button>
+              <button id="downloadBulkBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium transition hidden" style="background-color: var(--accent-sage-soft); color: var(--accent-sage); border: 1px solid var(--accent-sage-border);">
+                Export .txt
+              </button>
+            </div>
+          </div>
+
+          <div id="bulkList" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+            <div class="text-center py-6 text-xs border border-dashed rounded-xl surface-sub" style="color: var(--text-secondary); border-color: var(--border-strong);">
+              Choose a count (1–20) and click <strong style="color: var(--accent-blue);">Generate Batch</strong> to build a downloadable list.
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Saved passwords (encrypted vault, this device only) -->
+        <section class="surface-card rounded-2xl p-5 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-base font-semibold" style="color: var(--text-primary);">Saved Passwords</h2>
+              <p class="text-xs" style="color: var(--text-secondary);">Encrypted with your master password &middot; stored only in this browser</p>
+            </div>
+            <button id="export" type="button" class="btn-soft px-3.5 py-2 rounded-lg text-xs font-medium">Download backup (.json)</button>
+          </div>
+          <div id="list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+          <p class="text-[11px] mt-3" style="color: var(--text-secondary);">The backup file is plain text, so keep it somewhere safe.</p>
+        </section>
+      </div>
+
+      <!-- Right Column: Security Breakdown + Session History -->
+      <div class="lg:col-span-4 space-y-6">
+
+        <!-- Security Breakdown Card -->
+        <section class="surface-card rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: var(--accent-blue-soft); border: 1px solid var(--accent-blue-border); color: var(--accent-blue);">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm font-semibold" style="color: var(--text-primary);">Security Breakdown</h2>
+              <p class="text-[11px]" style="color: var(--text-secondary);">Live entropy analysis</p>
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center justify-between py-2 px-3 rounded-lg surface-sub">
+              <span class="font-medium" style="color: var(--text-secondary);">Pool Size</span>
+              <span id="poolSizeReadout" class="font-mono font-semibold" style="color: var(--text-primary);">88 chars</span>
+            </div>
+            <div class="flex items-center justify-between py-2 px-3 rounded-lg surface-sub">
+              <span class="font-medium" style="color: var(--text-secondary);">Active Length</span>
+              <span id="activeLengthReadout" class="font-mono font-semibold" style="color: var(--text-primary);">16 chars</span>
+            </div>
+            <div class="flex items-center justify-between py-2 px-3 rounded-lg" style="background-color: var(--accent-sage-soft); border: 1px solid var(--accent-sage-border);">
+              <span class="font-medium" style="color: var(--accent-sage);">RNG Source</span>
+              <span class="font-mono font-semibold" style="color: var(--accent-sage);">Web Crypto CSPRNG</span>
+            </div>
+          </div>
+        </section>
+
+                <!-- Save to vault -->
+        <section class="surface-card rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: var(--accent-sage-soft); border: 1px solid var(--accent-sage-border); color: var(--accent-sage);">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+            </div>
+            <div>
+              <h2 class="text-sm font-semibold" style="color: var(--text-primary);">Save to Vault</h2>
+              <p class="text-[11px]" style="color: var(--text-secondary);">Saves the password shown above</p>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <label class="block">
+              <span class="text-xs font-medium" style="color: var(--text-secondary);">Account / website</span>
+              <input id="sv-account" type="text" list="accounts" placeholder="e.g. Gmail, Instagram, GitHub" maxlength="60" autocomplete="off" class="input-soft mt-1" />
+            </label>
+            <datalist id="accounts"><option value="Gmail"><option value="Facebook"><option value="Instagram"><option value="X (Twitter)"><option value="GitHub"><option value="LinkedIn"><option value="Netflix"><option value="Amazon"></datalist>
+            <label class="block">
+              <span class="text-xs font-medium" style="color: var(--text-secondary);">Username or email for that account</span>
+              <input id="sv-user" type="text" autocomplete="off" autocapitalize="none" maxlength="120" class="input-soft mt-1" />
+            </label>
+            <button id="save" type="button" class="btn-primary-soft w-full px-4 py-2.5 rounded-xl text-sm font-medium">Save password</button>
+            <div id="sv-msg" class="text-xs min-h-[1.1em]" style="color: var(--text-secondary);" role="status"></div>
+          </div>
+        </section>
+
+        <!-- Session History Panel (In-memory only, never persisted in localStorage) -->
+        <section class="surface-card rounded-2xl p-5 sm:p-6 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-semibold" style="color: var(--text-primary);">Session History</h2>
+              <p id="historyCount" class="text-[11px]" style="color: var(--text-secondary);">0 saved items &middot; memory only</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="toggleHistoryPrivacyBtn" type="button" title="Mask / Reveal History" class="p-2 rounded-lg transition" style="background-color: var(--accent-lavender-soft); color: var(--accent-lavender-text); border: 1px solid var(--accent-lavender-border);">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+              </button>
+              <button id="clearHistoryBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition" style="color: var(--accent-terracotta-text); background-color: var(--accent-terracotta-soft); border: 1px solid var(--accent-terracotta-border);">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div id="historyList" class="space-y-2 max-h-[430px] overflow-y-auto pr-1">
+            <div class="text-center py-8 text-xs" style="color: var(--text-secondary);">
+              Generated passwords appear here for this session only.
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    
+    </div><!-- /#view-app -->
+
+    <!-- Footer -->
+    <footer class="mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs" style="border-top: 1px solid var(--border-warm); color: var(--text-secondary);">
+      <span>PassGen &middot; Soft Light &amp; Dark Edition</span>
+      <span class="font-mono" style="color: var(--accent-blue);">window.crypto.getRandomValues()</span>
+    </footer>
   </div>
-  <h1>Password Generator</h1>
-  <p class="sub">Strong random passwords, generated with a cryptographically secure source.</p>
 
-  <div id="out" class="output" title="Click to copy" aria-live="polite"></div>
-  <div class="bar"><div id="fill"></div></div>
-  <div class="strength"><span id="label">Strength: -</span><span id="bits"></span></div>
-
-  <div class="row"><span>Length</span><span id="lenval">16</span></div>
-  <input id="length" type="range" min="{{ min_length }}" max="{{ max_length }}" value="16" aria-label="Password length">
-
-  <div class="opts">
-    <label class="opt"><input type="checkbox" id="upper" checked> Uppercase (A-Z)</label>
-    <label class="opt"><input type="checkbox" id="lower" checked> Lowercase (a-z)</label>
-    <label class="opt"><input type="checkbox" id="digits" checked> Digits (0-9)</label>
-    <label class="opt"><input type="checkbox" id="symbols" checked> Symbols (!@#$...)</label>
-    <label class="opt"><input type="checkbox" id="exclude_ambiguous"> Exclude look-alikes (O, 0, l, 1, I)</label>
+  <!-- Clean Soft Toast with Sage Checkmark -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="px-4 py-2.5 rounded-full text-xs font-medium shadow-md flex items-center gap-2" style="background-color: var(--toast-bg); color: var(--toast-text); border: 1px solid var(--border-warm);">
+      <svg class="w-4 h-4" style="color: var(--toast-check);" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastMessage">Copied to clipboard!</span>
+    </div>
   </div>
 
-  <div class="btns">
-    <button id="gen">Generate</button>
-    <button id="copy" class="secondary">Copy</button>
-  </div>
-  <div id="msg" class="msg" role="status"></div>
+  <script>
 
-  <hr>
-  <h2>Save this password</h2>
-  <p class="hint">Choose which account it is for. It is saved encrypted on this device.</p>
-  <label class="field"><span>Account / website</span>
-    <input id="sv-account" type="text" list="accounts" placeholder="e.g. Gmail, Instagram, GitHub" maxlength="60" autocomplete="off"></label>
-  <datalist id="accounts"><option value="Gmail"><option value="Facebook"><option value="Instagram"><option value="X (Twitter)"><option value="GitHub"><option value="LinkedIn"><option value="Netflix"><option value="Amazon"></datalist>
-  <label class="field"><span>Username or email for that account</span>
-    <input id="sv-user" type="text" autocomplete="off" autocapitalize="none" maxlength="120"></label>
-  <div class="btns"><button id="save">Save password</button></div>
-  <div id="sv-msg" class="msg" role="status"></div>
+    // Built-in rich word list for memorable passphrases
+    const WORD_LIST = [
+      'anchor', 'aurora', 'beacon', 'breeze', 'canyon', 'carbon', 'cipher', 'cobalt',
+      'comet', 'compass', 'coral', 'cosmos', 'crystal', 'dagger', 'delta', 'drift',
+      'eclipse', 'ember', 'enigma', 'falcon', 'fjord', 'flint', 'forest', 'forge',
+      'frost', 'galaxy', 'glacier', 'granite', 'harbor', 'horizon', 'ignite', 'indigo',
+      'island', 'jaguar', 'jasper', 'karma', 'kelvin', 'kestrel', 'lagoon', 'lantern',
+      'legend', 'lotus', 'lunar', 'magnet', 'mantis', 'marble', 'matrix', 'meadow',
+      'meteor', 'mirage', 'monarch', 'nebula', 'nexus', 'nomad', 'nova', 'obsidian',
+      'ocean', 'omega', 'onyx', 'orbit', 'orchid', 'osprey', 'oxygen', 'paladin',
+      'panther', 'paradox', 'pebble', 'phoenix', 'photon', 'pine', 'planet', 'plasma',
+      'prism', 'pulse', 'python', 'quartz', 'quasar', 'quest', 'radar', 'raven',
+      'relic', 'rhythm', 'ridge', 'ripple', 'rocket', 'saffron', 'saturn', 'scarab',
+      'sector', 'shadow', 'shield', 'signal', 'silver', 'solar', 'sonar', 'spark',
+      'sphere', 'spirit', 'spruce', 'star', 'steel', 'storm', 'stride', 'summit',
+      'surge', 'symbol', 'talon', 'temple', 'terra', 'thistle', 'thunder', 'timber',
+      'titan', 'topaz', 'torrent', 'tundra', 'turbo', 'umbra', 'unity', 'utopia',
+      'valley', 'vapor', 'vector', 'velvet', 'vertex', 'vortex', 'voyage', 'walnut',
+      'whisper', 'willow', 'winter', 'wizard', 'wonder', 'xenon', 'zephyr', 'zenith'
+    ];
 
-  <h2>Saved passwords</h2>
-  <div id="list"></div>
-  <div class="btns"><button id="export" class="secondary">Download backup (.json)</button></div>
-  <p class="hint" style="margin-top:8px">The backup file is plain text, so keep it somewhere safe.</p>
-</main>
+    const CHARSETS = {
+      upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+      lower: 'abcdefghijklmnopqrstuvwxyz',
+      numbers: '0123456789',
+      symbols: '!@#$%^&*()-_=+[]{};:,.<>?'  // same set as core.py
+    };
+    const AMBIGUOUS_SET = new Set(['i', 'l', '1', 'L', 'I', 'o', '0', 'O', '|']);
 
-<script>
-  const $ = (id) => document.getElementById(id);
-  const colors = { Weak: "#e5484d", Fair: "#f5a623", Good: "#3fb950", Strong: "#2f9e44" };
-  const optionIds = ["upper", "lower", "digits", "symbols", "exclude_ambiguous"];
+    // Cryptographically secure unbiased integer in [0, max)
+    function secureRandomInt(max) {
+      if (max <= 0) return 0;
+      const array = new Uint32Array(1);
+      const limit = Math.floor(0xFFFFFFFF / max) * max;
+      let val;
+      do {
+        window.crypto.getRandomValues(array);
+        val = array[0];
+      } while (val >= limit);
+      return val % max;
+    }
 
-  function setMsg(text, isError) {
-    $("msg").textContent = text;
-    $("msg").className = "msg" + (isError ? " err" : "");
-  }
+    // Fisher-Yates shuffle driven by the secure RNG
+    function secureShuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = secureRandomInt(i + 1);
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
 
-  async function generate() {
-    const body = { length: Number($("length").value) };
-    optionIds.forEach((id) => (body[id] = $(id).checked));
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('hidden', 'toast-in');
+      void toast.offsetWidth;
+      toast.classList.add('toast-in');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2000);
+    }
+
+    function copyText(text, successMsg = 'Copied to clipboard!') {
+      if (!text) return;
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (_) {
+          showToast('Copy failed');
+        }
+        document.body.removeChild(ta);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg))
+          .catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    // Generate a single password/passphrase/PIN based on current controls
+    function generateOne() {
+      if (state.mode === 'random') {
+        const length = parseInt(document.getElementById('lengthSlider').value, 10);
+        const excludeAmb = document.getElementById('optExcludeAmbiguous').checked;
+        const selected = [];
+        if (document.getElementById('optUpper').checked) selected.push(CHARSETS.upper);
+        if (document.getElementById('optLower').checked) selected.push(CHARSETS.lower);
+        if (document.getElementById('optNumbers').checked) selected.push(CHARSETS.numbers);
+        if (document.getElementById('optSymbols').checked) selected.push(CHARSETS.symbols);
+        if (!selected.length) {
+          document.getElementById('optLower').checked = true;
+          syncToggleSwitches();
+          selected.push(CHARSETS.lower);
+        }
+        const pools = selected
+          .map(p => excludeAmb ? [...p].filter(ch => !AMBIGUOUS_SET.has(ch)).join('') : p)
+          .filter(Boolean);
+        const combined = [...new Set(pools.join(''))];
+
+        const chars = pools.length <= length ? pools.map(p => p[secureRandomInt(p.length)]) : [];
+        while (chars.length < length) chars.push(combined[secureRandomInt(combined.length)]);
+        secureShuffle(chars);
+        return { value: chars.join(''), poolSize: combined.length, units: chars.length, unitLabel: 'chars' };
+      }
+
+      if (state.mode === 'passphrase') {
+        const count = parseInt(document.getElementById('wordCountSlider').value, 10);
+        const capitalize = document.getElementById('optCapitalize').checked;
+        const includeNum = document.getElementById('optIncludeNumber').checked;
+        const sepChoices = ['-', '.', '_', ' '];
+        const sep = state.separator === 'random'
+          ? sepChoices[secureRandomInt(sepChoices.length)]
+          : state.separator;
+
+        const words = [];
+        for (let i = 0; i < count; i++) {
+          let w = WORD_LIST[secureRandomInt(WORD_LIST.length)];
+          if (capitalize) w = w.charAt(0).toUpperCase() + w.slice(1);
+          words.push(w);
+        }
+
+        let phrase = words.join(sep);
+        if (includeNum) phrase += secureRandomInt(100);
+
+        return { value: phrase, poolSize: WORD_LIST.length, units: count, unitLabel: 'words' };
+      }
+
+      // PIN Mode
+      let pinLen = parseInt(document.getElementById('pinLengthSlider').value, 10);
+      const noRepeat = document.getElementById('optPinNoRepeat').checked;
+      let pin = '';
+      if (noRepeat) {
+        const digits = [...CHARSETS.numbers];
+        const target = Math.min(pinLen, digits.length);
+        for (let i = 0; i < target; i++) {
+          const idx = secureRandomInt(digits.length);
+          pin += digits[idx];
+          digits.splice(idx, 1);
+        }
+        pinLen = target;
+      } else {
+        for (let i = 0; i < pinLen; i++) {
+          pin += CHARSETS.numbers[secureRandomInt(CHARSETS.numbers.length)];
+        }
+      }
+      return { value: pin, poolSize: 10, units: pinLen, unitLabel: 'digits' };
+    }
+
+    const BADGE_CSS = [
+      { bg: 'var(--accent-blue-soft)', fg: 'var(--accent-blue)' },
+      { bg: 'var(--accent-sage-soft)', fg: 'var(--accent-sage)' },
+      { bg: 'var(--accent-ochre-soft)', fg: 'var(--accent-ochre-text)' },
+      { bg: 'var(--accent-lavender-soft)', fg: 'var(--accent-lavender-text)' },
+      { bg: 'var(--accent-terracotta-soft)', fg: 'var(--accent-terracotta-text)' }
+    ];
+
+    const state = {
+      theme: 'light',
+      mode: 'random',
+      separator: '-',
+      colorCoding: true,
+      revealPassword: true,
+      maskHistory: false,
+      currentPassword: '',
+      bulkPasswords: [],
+      history: [] // Kept strictly in memory for the current session
+    };
+
+    // Clean up any legacy plaintext history from localStorage if present
     try {
-      const res = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+      localStorage.removeItem('passgen_history_v2');
+    } catch (_) {}
+
+    function getInitialTheme() {
+      try {
+        const saved = localStorage.getItem('passgen_theme');
+        if (saved === 'light' || saved === 'dark') return saved;
+      } catch (_) {}
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+      }
+      return 'light';
+    }
+
+    function applyTheme(theme) {
+      state.theme = theme;
+      const root = document.documentElement;
+      if (theme === 'dark') root.classList.add('dark');
+      else root.classList.remove('dark');
+
+      try {
+        localStorage.setItem('passgen_theme', theme);
+      } catch (_) {}
+
+      document.getElementById('sunIcon').classList.toggle('hidden', theme !== 'dark');
+      document.getElementById('moonIcon').classList.toggle('hidden', theme === 'dark');
+      document.getElementById('themeToggleLabel').textContent = theme === 'dark' ? 'Light' : 'Dark';
+
+      syncToggleSwitches();
+      syncSeparatorButtons();
+      syncModeTabStyles();
+      document.getElementById('passwordDisplay').innerHTML = renderPasswordHtml(state.currentPassword);
+    }
+
+    function syncToggleSwitches() {
+      const toggleMap = [
+        { id: 'optUpper', color: 'var(--accent-blue)' },
+        { id: 'optLower', color: 'var(--text-secondary)' },
+        { id: 'optNumbers', color: 'var(--accent-ochre)' },
+        { id: 'optSymbols', color: 'var(--accent-lavender)' },
+        { id: 'optExcludeAmbiguous', color: 'var(--accent-lavender)' },
+        { id: 'optCapitalize', color: 'var(--accent-sage)' },
+        { id: 'optIncludeNumber', color: 'var(--accent-ochre)' },
+        { id: 'optPinNoRepeat', color: 'var(--accent-terracotta)' }
+      ];
+      toggleMap.forEach(({ id, color }) => {
+        const input = document.getElementById(id);
+        if (!input || !input.nextElementSibling) return;
+        input.nextElementSibling.style.backgroundColor = input.checked ? color : 'var(--border-strong)';
       });
-      const data = await res.json();
-      if (!res.ok) { setMsg(data.error || "Something went wrong.", true); return; }
-      $("out").textContent = data.password;
-      $("fill").style.width = data.score + "%";
-      $("fill").style.background = colors[data.strength];
-      $("label").textContent = "Strength: " + data.strength;
-      $("bits").textContent = data.entropy + " bits";
-      setMsg("", false);
-    } catch (e) {
-      setMsg("Could not reach the server.", true);
     }
-  }
 
-  async function copy() {
-    const text = $("out").textContent;
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      setMsg("Copied to clipboard", false);
-    } catch (e) {
-      setMsg("Copy failed. Select the password and copy it manually.", true);
+    function syncSeparatorButtons() {
+      document.querySelectorAll('.sep-btn').forEach(btn => {
+        const active = btn.getAttribute('data-sep') === state.separator;
+        if (active) {
+          btn.style.backgroundColor = 'var(--accent-sage-soft)';
+          btn.style.color = 'var(--accent-sage)';
+          btn.style.border = '1px solid var(--accent-sage-border)';
+        } else {
+          btn.style.backgroundColor = 'var(--surface-sub)';
+          btn.style.color = 'var(--text-secondary)';
+          btn.style.border = '1px solid var(--border-warm)';
+        }
+      });
     }
-  }
 
-  $("length").addEventListener("input", () => { $("lenval").textContent = $("length").value; generate(); });
-  optionIds.forEach((id) => $(id).addEventListener("change", generate));
-  $("gen").addEventListener("click", generate);
-  $("copy").addEventListener("click", copy);
-  $("out").addEventListener("click", copy);
+    function syncModeTabStyles() {
+      const accents = {
+        random: 'var(--accent-blue)',
+        passphrase: 'var(--accent-sage)',
+        pin: 'var(--accent-terracotta)'
+      };
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        const m = btn.getAttribute('data-mode');
+        const active = m === state.mode;
+        if (active) {
+          btn.style.backgroundColor = accents[m];
+          btn.style.color = state.theme === 'dark' ? '#141619' : '#FFFFFF';
+          btn.classList.add('font-semibold', 'shadow-sm');
+          btn.classList.remove('font-medium');
+        } else {
+          btn.style.backgroundColor = 'transparent';
+          btn.style.color = 'var(--text-secondary)';
+          btn.classList.remove('font-semibold', 'shadow-sm');
+          btn.classList.add('font-medium');
+        }
+      });
+    }
 
+    function evaluateStrength(poolSize, units, isPassphrase) {
+      let entropy = units * Math.log2(Math.max(poolSize, 2));
+      if (isPassphrase && document.getElementById('optIncludeNumber').checked) {
+        entropy += Math.log2(100);
+      }
+
+      let label = 'Weak';
+      let percent = Math.min(100, Math.max(12, Math.round((entropy / 128) * 100)));
+      let colorVar = 'var(--accent-terracotta)';
+      let softVar = 'var(--accent-terracotta-soft)';
+      let borderVar = 'var(--accent-terracotta-border)';
+
+      if (entropy >= 110) {
+        label = 'Very Strong';
+        percent = 100;
+        colorVar = 'var(--accent-blue)';
+        softVar = 'var(--accent-blue-soft)';
+        borderVar = 'var(--accent-blue-border)';
+      } else if (entropy >= 75) {
+        label = 'Strong';
+        colorVar = 'var(--accent-sage)';
+        softVar = 'var(--accent-sage-soft)';
+        borderVar = 'var(--accent-sage-border)';
+      } else if (entropy >= 45) {
+        label = 'Fair';
+        colorVar = 'var(--accent-ochre)';
+        softVar = 'var(--accent-ochre-soft)';
+        borderVar = 'var(--accent-ochre-border)';
+      }
+
+      const seconds = Math.pow(2, entropy) / 1e10;
+      let crackTime = 'Instant';
+      if (seconds < 1) crackTime = 'Instant';
+      else if (seconds < 60) crackTime = `${Math.round(seconds)} seconds`;
+      else if (seconds < 3600) crackTime = `${Math.round(seconds / 60)} minutes`;
+      else if (seconds < 86400) crackTime = `${Math.round(seconds / 3600)} hours`;
+      else if (seconds < 31536000) crackTime = `${Math.round(seconds / 86400)} days`;
+      else if (seconds < 31536000 * 100) crackTime = `${Math.round(seconds / 31536000)} years`;
+      else if (seconds < 31536000 * 1000) crackTime = 'Centuries';
+      else if (seconds < 31536000 * 1e6) crackTime = 'Millennia';
+      else crackTime = 'Millions of years';
+
+      return { entropy, label, percent, colorVar, softVar, borderVar, crackTime };
+    }
+
+    function renderPasswordHtml(pwd) {
+      if (!pwd) return '';
+      if (!state.revealPassword) {
+        return `<span style="color: var(--text-secondary); letter-spacing: 0.14em;">${'•'.repeat(Math.min(pwd.length, 28))}</span>`;
+      }
+      if (!state.colorCoding) {
+        return `<span style="color: var(--text-primary);">${escapeHtml(pwd)}</span>`;
+      }
+      return [...pwd].map(ch => {
+        if (/[A-Z]/.test(ch)) return `<span style="color: var(--accent-blue);">${escapeHtml(ch)}</span>`;
+        if (/[a-z]/.test(ch)) return `<span style="color: var(--text-primary);">${escapeHtml(ch)}</span>`;
+        if (/[0-9]/.test(ch)) return `<span style="color: var(--accent-ochre);">${escapeHtml(ch)}</span>`;
+        return `<span style="color: var(--accent-lavender);">${escapeHtml(ch)}</span>`;
+      }).join('');
+    }
+
+    function addHistoryEntry(pwd, mode, colorVar) {
+      if (!pwd) return;
+      if (state.history.length > 0 && state.history[0].value === pwd) return;
+      state.history.unshift({
+        value: pwd,
+        mode,
+        colorVar,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+      if (state.history.length > 25) state.history.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+      document.getElementById('historyCount').textContent =
+        `${state.history.length} saved item${state.history.length === 1 ? '' : 's'} · memory only`;
+
+      if (state.history.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-xs" style="color: var(--text-secondary);">Generated passwords appear here for this session only.</div>`;
+        return;
+      }
+
+      const modeStyles = {
+        random: { bg: 'var(--accent-blue-soft)', fg: 'var(--accent-blue)', br: 'var(--accent-blue-border)' },
+        passphrase: { bg: 'var(--accent-sage-soft)', fg: 'var(--accent-sage)', br: 'var(--accent-sage-border)' },
+        pin: { bg: 'var(--accent-terracotta-soft)', fg: 'var(--accent-terracotta-text)', br: 'var(--accent-terracotta-border)' }
+      };
+
+      container.innerHTML = state.history.map(item => {
+        const displayVal = state.maskHistory ? '•'.repeat(Math.min(item.value.length, 18)) : escapeHtml(item.value);
+        const modeLabel = item.mode === 'passphrase' ? 'PHRASE' : item.mode.toUpperCase();
+        const ms = modeStyles[item.mode] || modeStyles.random;
+        return `
+          <div class="group flex items-center justify-between gap-2 p-2.5 rounded-xl surface-sub transition">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${item.colorVar};"></span>
+                <span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded" style="background-color: ${ms.bg}; color: ${ms.fg}; border: 1px solid ${ms.br};">${modeLabel}</span>
+                <span class="text-[10px] font-mono" style="color: var(--text-secondary);">${item.time}</span>
+              </div>
+              <p class="font-mono text-xs truncate" style="color: var(--text-primary);">${displayVal}</p>
+            </div>
+            <button type="button" data-copy="${escapeHtml(item.value)}" class="history-copy shrink-0 p-2 rounded-lg transition" style="color: var(--text-secondary);" title="Copy">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.history-copy').forEach(btn => {
+        btn.addEventListener('click', () => copyText(btn.getAttribute('data-copy')));
+      });
+    }
+
+    function refreshPassword(recordHistory = true) {
+      const gen = generateOne();
+      state.currentPassword = gen.value;
+      document.getElementById('passwordDisplay').innerHTML = renderPasswordHtml(gen.value);
+
+      const modeInfo = {
+        random: { name: 'Random Password', bg: 'var(--accent-blue-soft)', fg: 'var(--accent-blue)', br: 'var(--accent-blue-border)' },
+        passphrase: { name: 'Memorable Passphrase', bg: 'var(--accent-sage-soft)', fg: 'var(--accent-sage)', br: 'var(--accent-sage-border)' },
+        pin: { name: 'PIN Code', bg: 'var(--accent-terracotta-soft)', fg: 'var(--accent-terracotta-text)', br: 'var(--accent-terracotta-border)' }
+      };
+      const info = modeInfo[state.mode];
+      const badge = document.getElementById('activeModeBadge');
+      badge.textContent = info.name;
+      badge.style.backgroundColor = info.bg;
+      badge.style.color = info.fg;
+      badge.style.border = `1px solid ${info.br}`;
+      document.getElementById('lengthSummaryBadge').textContent = `${gen.units} ${gen.unitLabel}`;
+
+      const stats = evaluateStrength(gen.poolSize, gen.units, state.mode === 'passphrase');
+      const labelEl = document.getElementById('strengthLabel');
+      labelEl.textContent = stats.label;
+      labelEl.style.color = stats.colorVar;
+
+      const pillEl = document.getElementById('strengthPill');
+      pillEl.style.backgroundColor = stats.softVar;
+      pillEl.style.border = `1px solid ${stats.borderVar}`;
+
+      document.getElementById('entropyReadout').textContent = `${stats.entropy.toFixed(1)} bits`;
+      document.getElementById('crackTimeReadout').textContent = stats.crackTime;
+
+      const barFill = document.getElementById('strengthBarFill');
+      barFill.style.width = `${stats.percent}%`;
+      barFill.style.backgroundColor = stats.colorVar;
+
+      document.getElementById('poolSizeReadout').textContent =
+        state.mode === 'passphrase' ? `${gen.poolSize} words` : `${gen.poolSize} chars`;
+      document.getElementById('activeLengthReadout').textContent = `${gen.units} ${gen.unitLabel}`;
+
+      if (recordHistory) {
+        addHistoryEntry(gen.value, state.mode, stats.colorVar);
+      }
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      syncModeTabStyles();
+      document.getElementById('panel-random').classList.toggle('hidden', mode !== 'random');
+      document.getElementById('panel-passphrase').classList.toggle('hidden', mode !== 'passphrase');
+      document.getElementById('panel-pin').classList.toggle('hidden', mode !== 'pin');
+      refreshPassword(true);
+    }
+
+    function generateBulkBatch() {
+      let count = parseInt(document.getElementById('bulkCountInput').value, 10);
+      if (isNaN(count) || count < 1) count = 1;
+      if (count > 20) count = 20;
+      document.getElementById('bulkCountInput').value = count;
+
+      state.bulkPasswords = [];
+      for (let i = 0; i < count; i++) {
+        state.bulkPasswords.push(generateOne().value);
+      }
+
+      const list = document.getElementById('bulkList');
+      list.innerHTML = state.bulkPasswords.map((pwd, idx) => {
+        const badge = BADGE_CSS[idx % BADGE_CSS.length];
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl surface-sub transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-md text-[11px] font-mono font-semibold flex items-center justify-center shrink-0" style="background-color: ${badge.bg}; color: ${badge.fg};">${idx + 1}</span>
+              <span class="font-mono text-xs sm:text-sm truncate" style="color: var(--text-primary);">${escapeHtml(pwd)}</span>
+            </div>
+            <button type="button" data-copy="${escapeHtml(pwd)}" class="bulk-copy shrink-0 px-2.5 py-1 rounded-md text-[11px] font-medium transition" style="background-color: var(--accent-blue-soft); color: var(--accent-blue);">
+              Copy
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.bulk-copy').forEach(btn => {
+        btn.addEventListener('click', () => copyText(btn.getAttribute('data-copy')));
+      });
+
+      document.getElementById('copyAllBulkBtn').classList.remove('hidden');
+      document.getElementById('downloadBulkBtn').classList.remove('hidden');
+      showToast(`Generated ${count} password${count === 1 ? '' : 's'}`);
+    }
+
+    // Theme toggle binding
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      showToast(state.theme === 'dark' ? 'Dark theme enabled' : 'Light theme enabled');
+    });
+
+    // Show / hide password toggle
+    document.getElementById('toggleVisibilityBtn').addEventListener('click', () => {
+      state.revealPassword = !state.revealPassword;
+      document.getElementById('eyeOpenIcon').classList.toggle('hidden', !state.revealPassword);
+      document.getElementById('eyeClosedIcon').classList.toggle('hidden', state.revealPassword);
+      document.getElementById('passwordDisplay').innerHTML = renderPasswordHtml(state.currentPassword);
+    });
+
+    // Bind events
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.getAttribute('data-mode')));
+    });
+
+    document.getElementById('lengthSlider').addEventListener('input', (e) => {
+      document.getElementById('lengthValue').textContent = e.target.value;
+      refreshPassword(false);
+    });
+    document.getElementById('lengthSlider').addEventListener('change', () => refreshPassword(true));
+
+    ['optUpper', 'optLower', 'optNumbers', 'optSymbols', 'optExcludeAmbiguous', 'optCapitalize', 'optIncludeNumber', 'optPinNoRepeat'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        syncToggleSwitches();
+        refreshPassword(true);
+      });
+    });
+
+    document.getElementById('wordCountSlider').addEventListener('input', (e) => {
+      document.getElementById('wordCountValue').textContent = e.target.value;
+      refreshPassword(false);
+    });
+    document.getElementById('wordCountSlider').addEventListener('change', () => refreshPassword(true));
+
+    document.querySelectorAll('.sep-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.separator = btn.getAttribute('data-sep');
+        syncSeparatorButtons();
+        refreshPassword(true);
+      });
+    });
+
+    ['optCapitalize', 'optIncludeNumber'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => refreshPassword(true));
+    });
+
+    document.getElementById('pinLengthSlider').addEventListener('input', (e) => {
+      document.getElementById('pinLengthValue').textContent = e.target.value;
+      refreshPassword(false);
+    });
+    document.getElementById('pinLengthSlider').addEventListener('change', () => refreshPassword(true));
+    document.getElementById('optPinNoRepeat').addEventListener('change', () => refreshPassword(true));
+
+    document.querySelectorAll('.pin-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const len = btn.getAttribute('data-pin-len');
+        document.getElementById('pinLengthSlider').value = len;
+        document.getElementById('pinLengthValue').textContent = len;
+        refreshPassword(true);
+      });
+    });
+
+    document.querySelectorAll('.preset-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.getAttribute('data-preset');
+        if (p === 'high') {
+          document.getElementById('lengthSlider').value = 24;
+          document.getElementById('lengthValue').textContent = '24';
+          document.getElementById('optUpper').checked = true;
+          document.getElementById('optLower').checked = true;
+          document.getElementById('optNumbers').checked = true;
+          document.getElementById('optSymbols').checked = true;
+          document.getElementById('optExcludeAmbiguous').checked = false;
+          setMode('random');
+        } else if (p === 'memorable') {
+          document.getElementById('wordCountSlider').value = 4;
+          document.getElementById('wordCountValue').textContent = '4';
+          document.getElementById('optCapitalize').checked = true;
+          document.getElementById('optIncludeNumber').checked = true;
+          setMode('passphrase');
+        } else if (p === 'pin') {
+          document.getElementById('pinLengthSlider').value = 6;
+          document.getElementById('pinLengthValue').textContent = '6';
+          setMode('pin');
+        } else if (p === 'devtoken') {
+          document.getElementById('lengthSlider').value = 40;
+          document.getElementById('lengthValue').textContent = '40';
+          document.getElementById('optUpper').checked = true;
+          document.getElementById('optLower').checked = true;
+          document.getElementById('optNumbers').checked = true;
+          document.getElementById('optSymbols').checked = false;
+          document.getElementById('optExcludeAmbiguous').checked = true;
+          setMode('random');
+        } else if (p === 'wifi') {
+          document.getElementById('lengthSlider').value = 20;
+          document.getElementById('lengthValue').textContent = '20';
+          document.getElementById('optUpper').checked = true;
+          document.getElementById('optLower').checked = true;
+          document.getElementById('optNumbers').checked = true;
+          document.getElementById('optSymbols').checked = false;
+          document.getElementById('optExcludeAmbiguous').checked = true;
+          setMode('random');
+        }
+        showToast(`Applied: ${btn.textContent.trim()}`);
+      });
+    });
+
+    document.getElementById('regenerateBtn').addEventListener('click', () => {
+      const icon = document.getElementById('regenerateIcon');
+      icon.classList.remove('spin-once');
+      void icon.offsetWidth;
+      icon.classList.add('spin-once');
+      refreshPassword(true);
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      copyText(state.currentPassword, 'Password copied');
+      const txt = document.getElementById('copyBtnText');
+      const icon = document.getElementById('copyBtnIcon');
+      const prevIcon = icon.innerHTML;
+      icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />`;
+      txt.textContent = 'Copied!';
+      setTimeout(() => {
+        icon.innerHTML = prevIcon;
+        txt.textContent = 'Copy';
+      }, 1500);
+    });
+
+    document.getElementById('toggleColorCodeBtn').addEventListener('click', () => {
+      state.colorCoding = !state.colorCoding;
+      document.getElementById('colorCodeState').textContent = state.colorCoding ? 'ON' : 'OFF';
+      document.getElementById('passwordDisplay').innerHTML = renderPasswordHtml(state.currentPassword);
+    });
+
+    document.getElementById('generateBulkBtn').addEventListener('click', generateBulkBatch);
+
+    document.getElementById('copyAllBulkBtn').addEventListener('click', () => {
+      copyText(state.bulkPasswords.join('\n'), `Copied ${state.bulkPasswords.length} passwords`);
+    });
+
+    document.getElementById('downloadBulkBtn').addEventListener('click', () => {
+      const blob = new Blob([state.bulkPasswords.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `passgen-batch-${state.bulkPasswords.length}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported .txt file');
+    });
+
+    document.getElementById('toggleHistoryPrivacyBtn').addEventListener('click', () => {
+      state.maskHistory = !state.maskHistory;
+      renderHistory();
+      showToast(state.maskHistory ? 'History masked' : 'History visible');
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      state.history = [];
+      renderHistory();
+      showToast('Session history cleared');
+    });
+
+
+    // ---------- length slider tick labels (follow the server-side min/max) ----------
+    (function () {
+      const s = document.getElementById('lengthSlider');
+      const min = Number(s.min), max = Number(s.max);
+      const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(min + (max - min) * f));
+      document.getElementById('lengthTicks').innerHTML = ticks.map(t => `<span>${t}</span>`).join('');
+    })();
+
+    // ---------- accounts + encrypted vault ----------
   // ==== vault:start (pure logic, no DOM; tested with node) ====
   const VAULT = (() => {
     const enc = new TextEncoder(), dec = new TextDecoder();
@@ -255,132 +1523,167 @@
   })();
   // ==== vault:end ====
 
-  // ---------- app UI ----------
-  let session = null;
-  const views = { "#/login": "view-login", "#/signup": "view-signup", "#/app": "view-app" };
+    let session = null;
+    const views = { '#/login': 'view-login', '#/signup': 'view-signup', '#/app': 'view-app' };
 
-  function el(tag, cls, text) {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text !== undefined) n.textContent = text;
-    return n;
-  }
-  function show(route) {
-    if (!views[route]) route = session ? "#/app" : "#/login";
-    if (route === "#/app" && !session) route = "#/login";
-    if (route !== "#/app" && session) route = "#/app";
-    Object.values(views).forEach((id) => $(id).classList.toggle("hidden", id !== views[route]));
-    if (location.hash !== route) history.replaceState(null, "", route);
-    if (route === "#/app") { $("who").textContent = session.name; renderList(); if (!$("out").textContent) generate(); }
-  }
-  function go(route) { location.hash = route; }
-  window.addEventListener("hashchange", () => show(location.hash));
-  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
 
-  async function busy(btn, label, fn) {
-    const old = btn.textContent; btn.disabled = true; btn.textContent = label;
-    try { await fn(); } finally { btn.disabled = false; btn.textContent = old; }
-  }
+    function resetSessionState() {
+      state.currentPassword = '';
+      state.bulkPasswords = [];
+      state.history = [];
+      document.getElementById('passwordDisplay').innerHTML = '';
+      document.getElementById('bulkList').innerHTML =
+        '<div class="text-center py-6 text-xs border border-dashed rounded-xl surface-sub" style="color: var(--text-secondary); border-color: var(--border-strong);">Choose a count (1\u201320) and click <strong style="color: var(--accent-blue);">Generate Batch</strong> to build a downloadable list.</div>';
+      document.getElementById('copyAllBulkBtn').classList.add('hidden');
+      document.getElementById('downloadBulkBtn').classList.add('hidden');
+      renderHistory();
+    }
 
-  $("su-pass").addEventListener("input", () => {
-    const p = $("su-pass").value;
-    $("su-hint").textContent = p.length < 8 ? "At least 8 characters." : "Good. A longer passphrase is even safer.";
-  });
-
-  $("su-btn").addEventListener("click", () => busy($("su-btn"), "Creating...", async () => {
-    $("su-msg").textContent = "";
-    if ($("su-pass").value !== $("su-pass2").value) { $("su-msg").textContent = "Passwords do not match."; return; }
-    try {
-      session = await VAULT.signup($("su-user").value, $("su-pass").value);
-      ["su-user", "su-pass", "su-pass2"].forEach((id) => ($(id).value = ""));
-      go("#/app"); show("#/app");
-    } catch (e) { $("su-msg").textContent = e.message || "Could not create the account."; }
-  }));
-
-  $("li-btn").addEventListener("click", () => busy($("li-btn"), "Checking...", async () => {
-    $("li-msg").textContent = "";
-    try {
-      session = await VAULT.login($("li-user").value, $("li-pass").value);
-      $("li-pass").value = "";
-      go("#/app"); show("#/app");
-    } catch (e) { $("li-msg").textContent = e.message || "Could not log in."; }
-  }));
-  ["li-user", "li-pass"].forEach((id) => $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") $("li-btn").click(); }));
-  ["su-user", "su-pass", "su-pass2"].forEach((id) => $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") $("su-btn").click(); }));
-
-  $("logout").addEventListener("click", () => {
-    session = null;
-    $("out").textContent = ""; $("sv-account").value = ""; $("sv-user").value = "";
-    go("#/login"); show("#/login");
-  });
-
-  function setSv(text, isError) { $("sv-msg").textContent = text; $("sv-msg").className = "msg" + (isError ? " err" : ""); }
-
-  $("save").addEventListener("click", () => busy($("save"), "Saving...", async () => {
-    const account = $("sv-account").value.trim(), username = $("sv-user").value.trim();
-    const password = $("out").textContent;
-    if (!account) { setSv("Enter the account or website name.", true); return; }
-    if (!username) { setSv("Enter the username or email for that account.", true); return; }
-    if (!password) { setSv("Generate a password first.", true); return; }
-    session.entries.unshift({ id: crypto.randomUUID(), account, username, password, savedAt: new Date().toISOString() });
-    try { await VAULT.save(session); }
-    catch (e) { session.entries.shift(); setSv("Could not save on this device (storage full or blocked).", true); return; }
-    $("sv-account").value = ""; $("sv-user").value = "";
-    setSv("Saved to this device.", false);
-    renderList(); generate();  // fresh password so one is never reused by accident
-  }));
-
-  function renderList() {
-    const list = $("list"); list.textContent = "";
-    if (!session.entries.length) { list.appendChild(el("div", "empty", "Nothing saved yet.")); return; }
-    session.entries.forEach((entry) => {
-      const item = el("div", "item");
-      item.appendChild(el("div", "name", entry.account));
-      item.appendChild(el("div", "user", entry.username));
-      const pw = el("div", "pw", "\u2022".repeat(Math.min(entry.password.length, 24)));
-      item.appendChild(pw);
-      const acts = el("div", "acts");
-      let shown = false;
-      const showBtn = el("button", "secondary", "Show");
-      showBtn.addEventListener("click", () => {
-        shown = !shown; pw.textContent = shown ? entry.password : "\u2022".repeat(Math.min(entry.password.length, 24));
-        showBtn.textContent = shown ? "Hide" : "Show";
-      });
-      const copyBtn = el("button", "secondary", "Copy");
-      copyBtn.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(entry.password); setSv("Copied " + entry.account + " password.", false); }
-        catch { setSv("Copy failed. Use Show and copy it manually.", true); }
-      });
-      const delBtn = el("button", "secondary danger", "Delete");
-      delBtn.addEventListener("click", async () => {
-        if (!confirm("Delete the saved password for " + entry.account + "?")) return;
-        const before = session.entries;
-        session.entries = before.filter((e) => e.id !== entry.id);
-        try { await VAULT.save(session); } catch { session.entries = before; setSv("Could not delete.", true); return; }
+    function show(route) {
+      if (!views[route]) route = session ? '#/app' : '#/login';
+      if (route === '#/app' && !session) route = '#/login';
+      if (route !== '#/app' && session) route = '#/app';
+      Object.values(views).forEach(id => document.getElementById(id).classList.toggle('hidden', id !== views[route]));
+      if (location.hash !== route) history.replaceState(null, '', route);
+      if (route === '#/app') {
+        document.getElementById('who').textContent = session.name;
         renderList();
-      });
-      acts.append(showBtn, copyBtn, delBtn);
-      item.appendChild(acts);
-      list.appendChild(item);
+        if (!state.currentPassword) refreshPassword(true);
+      }
+    }
+    function go(route) { location.hash = route; }
+    window.addEventListener('hashchange', () => show(location.hash));
+    document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+
+    async function busy(btn, label, fn) {
+      const old = btn.textContent; btn.disabled = true; btn.textContent = label;
+      try { await fn(); } finally { btn.disabled = false; btn.textContent = old; }
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    $('su-pass').addEventListener('input', () => {
+      $('su-hint').textContent = $('su-pass').value.length < 8
+        ? 'At least 8 characters.' : 'Good. A longer passphrase is even safer.';
     });
-  }
 
-  $("export").addEventListener("click", () => {
-    if (!session.entries.length) { setSv("Nothing to export yet.", true); return; }
-    if (!confirm("The backup file is NOT encrypted. Anyone who opens it can read your passwords. Continue?")) return;
-    const blob = new Blob([JSON.stringify(session.entries, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "passgen-" + session.id + "-backup.json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  });
+    $('su-btn').addEventListener('click', () => busy($('su-btn'), 'Creating...', async () => {
+      $('su-msg').textContent = '';
+      if ($('su-pass').value !== $('su-pass2').value) { $('su-msg').textContent = 'Passwords do not match.'; return; }
+      try {
+        session = await VAULT.signup($('su-user').value, $('su-pass').value);
+        ['su-user', 'su-pass', 'su-pass2'].forEach(id => ($(id).value = ''));
+        go('#/app'); show('#/app');
+      } catch (e) { $('su-msg').textContent = e.message || 'Could not create the account.'; }
+    }));
 
-  if (!window.crypto || !crypto.subtle) {
-    $("li-msg").textContent = "This page needs HTTPS (or localhost) to encrypt your data.";
-    $("li-btn").disabled = true; $("su-btn").disabled = true;
-  }
-  show(location.hash);
-</script>
+    $('li-btn').addEventListener('click', () => busy($('li-btn'), 'Checking...', async () => {
+      $('li-msg').textContent = '';
+      try {
+        session = await VAULT.login($('li-user').value, $('li-pass').value);
+        $('li-pass').value = '';
+        go('#/app'); show('#/app');
+      } catch (e) { $('li-msg').textContent = e.message || 'Could not log in.'; }
+    }));
+    ['li-user', 'li-pass'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('li-btn').click(); }));
+    ['su-user', 'su-pass', 'su-pass2'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('su-btn').click(); }));
+
+    $('logout').addEventListener('click', () => {
+      session = null;
+      resetSessionState();
+      $('sv-account').value = ''; $('sv-user').value = ''; $('sv-msg').textContent = '';
+      go('#/login'); show('#/login');
+    });
+
+    function setSv(text, isError) {
+      $('sv-msg').textContent = text;
+      $('sv-msg').style.color = isError ? 'var(--accent-terracotta-text)' : 'var(--accent-sage)';
+    }
+
+    $('save').addEventListener('click', () => busy($('save'), 'Saving...', async () => {
+      const account = $('sv-account').value.trim(), username = $('sv-user').value.trim();
+      const password = state.currentPassword;
+      if (!account) { setSv('Enter the account or website name.', true); return; }
+      if (!username) { setSv('Enter the username or email for that account.', true); return; }
+      if (!password) { setSv('Generate a password first.', true); return; }
+      session.entries.unshift({ id: crypto.randomUUID(), account, username, password, savedAt: new Date().toISOString() });
+      try { await VAULT.save(session); }
+      catch (e) { session.entries.shift(); setSv('Could not save on this device (storage full or blocked).', true); return; }
+      $('sv-account').value = ''; $('sv-user').value = '';
+      setSv('Saved to this device.', false);
+      renderList();
+      refreshPassword(true);  // fresh password so one is never reused by accident
+    }));
+
+    const dots = (pw) => '\u2022'.repeat(Math.min(pw.length, 24));
+
+    function renderList() {
+      const list = $('list'); list.textContent = '';
+      if (!session.entries.length) {
+        const empty = el('div', 'text-center py-6 text-xs border border-dashed rounded-xl surface-sub', 'Nothing saved yet.');
+        empty.style.color = 'var(--text-secondary)'; empty.style.borderColor = 'var(--border-strong)';
+        list.appendChild(empty); return;
+      }
+      session.entries.forEach(entry => {
+        const item = el('div', 'surface-sub rounded-xl p-3');
+        const name = el('div', 'text-sm font-semibold', entry.account); name.style.color = 'var(--text-primary)';
+        const user = el('div', 'text-xs break-all', entry.username); user.style.color = 'var(--text-secondary)';
+        const pw = el('div', 'font-mono text-sm break-all my-2', dots(entry.password)); pw.style.color = 'var(--text-primary)';
+        const acts = el('div', 'flex gap-2 flex-wrap');
+        let shown = false;
+        const showBtn = el('button', 'btn-soft px-3 py-1.5 rounded-lg text-xs font-medium', 'Show');
+        showBtn.type = 'button';
+        showBtn.addEventListener('click', () => {
+          shown = !shown; pw.textContent = shown ? entry.password : dots(entry.password);
+          showBtn.textContent = shown ? 'Hide' : 'Show';
+        });
+        const copyBtn = el('button', 'btn-soft px-3 py-1.5 rounded-lg text-xs font-medium', 'Copy');
+        copyBtn.type = 'button';
+        copyBtn.addEventListener('click', () => copyText(entry.password, 'Copied ' + entry.account + ' password'));
+        const delBtn = el('button', 'btn-danger-soft px-3 py-1.5 rounded-lg text-xs font-medium', 'Delete');
+        delBtn.type = 'button';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm('Delete the saved password for ' + entry.account + '?')) return;
+          const before = session.entries;
+          session.entries = before.filter(e => e.id !== entry.id);
+          try { await VAULT.save(session); } catch { session.entries = before; setSv('Could not delete.', true); return; }
+          renderList();
+        });
+        acts.append(showBtn, copyBtn, delBtn);
+        item.append(name, user, pw, acts);
+        list.appendChild(item);
+      });
+    }
+
+    $('export').addEventListener('click', () => {
+      if (!session.entries.length) { showToast('Nothing to export yet'); return; }
+      if (!confirm('The backup file is NOT encrypted. Anyone who opens it can read your passwords. Continue?')) return;
+      const blob = new Blob([JSON.stringify(session.entries, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'passgen-' + session.id + '-backup.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
+    if (!window.crypto || !crypto.subtle) {
+      $('li-msg').textContent = 'This page needs HTTPS (or localhost) to encrypt your data.';
+      $('li-btn').disabled = true; $('su-btn').disabled = true;
+    }
+
+    // ---------- start ----------
+    applyTheme(getInitialTheme());
+    syncToggleSwitches();
+    syncSeparatorButtons();
+    renderHistory();
+    show(location.hash);
+
+  </script>
 </body>
 </html>
